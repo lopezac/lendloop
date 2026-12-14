@@ -2,7 +2,17 @@
 
 LendLoop is a neighborhood tool lending app built to practice **Next.js, Clerk, Convex, and n8n**. The goal is to let a neighbor list a drill, lend it to someone nearby, and record its return.
 
-The [Fluence assignment](docs/assignment.md) describes the requirements, optional bonus, and evaluation criteria. Guests can browse tools available today and sign in with Clerk. Signed-in users currently see the same catalog. Personal views and lending actions come later.
+Guests can browse tools available today and sign in with Clerk. Signed-in users currently see the same catalog. Personal views and lending actions come later.
+
+## Requirements engineering and automated testing
+
+The [`docs/`](docs/) folder shows how the [Fluence assignment](docs/assignment.md) became [user stories with acceptance criteria](docs/user-stories.md) and [business rules](docs/business-rules.md). The [glossary](docs/glossary.md) defines key terms, the [domain model](docs/domain-model.md) explains how lending works, and the [ER model](docs/er-model.md) maps out the proposed tables and relationships.
+
+The acceptance criteria guide the [automated tests](#verification).
+
+- [Integration tests](tests/) check how Convex queries handle data and permissions.
+- [End-to-end tests](e2e/) use Playwright to browse the catalog and sign in through Clerk.
+- **Unit tests** are planned for individual rules, such as whether two date ranges overlap.
 
 ## Local development
 
