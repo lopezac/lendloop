@@ -1,10 +1,24 @@
 "use client";
 
-import { useQuery } from "convex/react";
+import { useConvexAuth, useQuery } from "convex/react";
+import { MemberCatalog } from "./member-catalog";
 import { api } from "@/convex/_generated/api";
 import { ToolIcon } from "./tool-icon";
 
 export function Catalog() {
+  return process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ? (
+    <SessionCatalog />
+  ) : (
+    <GuestCatalog />
+  );
+}
+
+function SessionCatalog() {
+  const { isAuthenticated } = useConvexAuth();
+  return isAuthenticated ? <MemberCatalog /> : <GuestCatalog />;
+}
+
+function GuestCatalog() {
   const tools = useQuery(api.catalog.availableToday);
 
   return (

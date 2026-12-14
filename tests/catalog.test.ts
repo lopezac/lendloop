@@ -89,6 +89,36 @@ test.each([
     expect(await t.query(api.catalog.availableToday)).toStrictEqual(
       available ? [publicFields] : [],
     );
+    const ana = t.withIdentity({ subject: "ana" });
+    expect((await ana.query(api.catalog.all, {})).tools).toMatchObject([
+      { ...publicFields, available },
+    ]);
+    const [mine] = await ana.query(api.listings.mine);
+    expect(mine.available).toBe(available);
+    expect(mine.loans).toStrictEqual(
+      scenario === "returned"
+        ? []
+        : [
+            {
+              startDate,
+              dueDate,
+              status:
+                scenario === "future"
+                  ? "Scheduled"
+                  : scenario === "overdue"
+                    ? "Overdue"
+                    : "Active",
+            },
+          ],
+    );
+    if (scenario !== "returned") {
+      await expect(
+        ana.mutation(api.listings.remove, { id: mine.id }),
+      ).rejects.toThrow("outstanding");
+    } else {
+      await ana.mutation(api.listings.remove, { id: mine.id });
+      expect(await ana.query(api.listings.mine)).toEqual([]);
+    }
   },
 );
 

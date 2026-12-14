@@ -74,6 +74,50 @@ test("Convex recognizes the same user who signs in through Clerk", async ({
     convex.setAuth(token);
     expect(await convex.query(api.session.currentUserId)).toBe(user.id);
 
+    const cards = page.getByRole("listitem");
+    const drill = cards.filter({ hasText: "Cordless drill" });
+    const ladder = cards.filter({ hasText: "Extension ladder" });
+    await expect(drill).toContainText("Available today");
+    await expect(ladder).toContainText("Unavailable today");
+    await expect(ladder.getByRole("button")).toHaveCount(0);
+    const category = page.getByRole("combobox", { name: "Category" });
+    await category.selectOption("Hand tools");
+    await expect(drill).toHaveCount(0);
+    await expect(ladder).toContainText("Unavailable today");
+    await category.selectOption("");
+    await expect(drill).toBeVisible();
+
+    const button = (name: string) =>
+      page.getByRole("button", { name, exact: true });
+    const name = "Test plane " + randomUUID();
+    await button("My listings").click();
+    await expect(ladder).toHaveCount(0);
+    await button("List a tool").click();
+    await page.getByLabel("Tool name").fill(name);
+    await page.getByLabel("Category").fill("Hand tools");
+    await page.getByLabel("Condition").fill("Good");
+    await page.getByLabel("Description").fill("   ");
+    await expect(button("Publish")).toBeDisabled();
+    await page.getByLabel("Description").fill("Sharp blade");
+    await button("Publish").click();
+    await expect(page.getByText(name)).toBeVisible();
+    await button("Catalog").click();
+    await expect(page.getByText(name)).toBeVisible();
+    await button("My listings").click();
+    await button("Edit").click();
+    await page.getByLabel("Condition").fill("Excellent");
+    await button("Save changes").click();
+    await expect(cards).toContainText("Excellent");
+    await page.reload();
+    await expect(cards.filter({ hasText: name })).toContainText("Excellent");
+    await button("My listings").click();
+    await button("Delete").click();
+    await button("Confirm deletion").click();
+    await expect(page.getByText("You have no listings yet.")).toBeVisible();
+    await button("Catalog").click();
+    await expect(drill).toBeVisible();
+    await expect(page.getByText(name)).toHaveCount(0);
+
     await clerk.signOut({ page });
     await expect(page.getByRole("button", { name: signIn })).toBeVisible();
   } finally {

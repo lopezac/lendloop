@@ -2,7 +2,7 @@
 
 LendLoop is a neighborhood tool lending app built to practice **Next.js, Clerk, Convex, and n8n**. The goal is to let a neighbor list a drill, lend it to someone nearby, and record its return.
 
-Guests can browse tools available today and sign in with Clerk. Signed-in users currently see the same catalog. Personal views and lending actions come later.
+Guests can browse tools available today. Sign in with Clerk to filter all published tools by category and manage your own listings.
 
 ## Requirements engineering and automated testing
 
@@ -62,7 +62,13 @@ Choose **Sign in to lend or borrow**. Closing the Clerk dialog keeps you in gues
 
 ### Catalog and access rules
 
-- The Next.js page subscribes to `catalog:availableToday`. Convex selects published listings and returns only `name` and `category`. The query projects those fields explicitly and validates the response before sending it to the browser.
+After signing in, select **Hand tools** to see the unavailable extension ladder. Choose **All categories** to restore the full catalog. Select **List a tool**, fill in all four fields and publish. Open **My listings** to edit the tool or confirm deletion. Switch back to **Catalog** to check the result.
+
+- Both the form and Convex reject blank fields. Names allow 100 characters, categories and conditions 60 each, and descriptions 500. Convex trims the values before storing them. Categories are free text and the filter matches the stored category exactly.
+- Convex assigns ownership from the verified session. Only the owner sees management controls in **My listings**. Convex checks ownership and publication again on every edit and deletion. Deletion unpublishes the listing to preserve loan history.
+- **My listings** shows only outstanding loans. Scheduled, active and overdue loans all disable deletion and block it in Convex. Removed listings remain visible without edit or delete controls until the last return. Tests use loan fixtures until request approval and returns are implemented.
+
+- Guests subscribe to `catalog:availableToday`. Convex returns only `name` and `category` for available published tools. The protected `catalog:all` query includes availability, listing IDs, conditions and descriptions. It omits owner IDs and loan records.
 - Following [BR-03 and BR-04](docs/business-rules.md#br-03--dates), Convex uses the current UTC date. An unreturned loan blocks its tool from the start date onward, including overdue days. Future bookings leave it available today. A recorded return releases it. The seed data uses a fictional lender and a sample loan.
 - Next.js uses the publishable key in the browser and keeps the secret key on the server. `ConvexProviderWithClerk` retrieves the session token. Convex validates the issuer and the `convex` audience. Without a configured issuer, the backend trusts no identity provider. The protected `session:currentUserId` query reads the caller's ID from the verified identity and rejects guests. Git ignores credentials and local deployment data.
 
@@ -74,7 +80,7 @@ Choose **Sign in to lend or borrow**. Closing the Clerk dialog keeps you in gues
 | `npm run typecheck` | Next.js route types and TypeScript code in the app and Convex backend. |
 | `npm test` | Vitest and `convex-test` check availability with a fixed clock, public fields, seeding, guest rejection and simulated identities without external services. |
 | `npx convex run health:check` | Queries the local backend directly. A guest receives `{ "authenticated": false }`. |
-| `npm run test:e2e` | With `npm run dev` running and the sample data loaded, Playwright checks the guest catalog. With Clerk configured, it also checks cancellation, access control, sign-in and sign-out. |
+| `npm run test:e2e` | With `npm run dev` running and the sample data loaded, Playwright checks the guest catalog. With Clerk configured, it also checks cancellation, access control, sign-in, category filtering, listing creation, editing, deletion and sign-out. |
 
 The sign-in scenario requires a Clerk development app with email and password enabled. It creates a temporary `+clerk_test` user, signs in through the Clerk dialog, handles the new-device verification code when prompted, and checks that Convex identifies the same user. The test deletes its account in a `finally` block.
 

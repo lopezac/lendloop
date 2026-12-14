@@ -10,6 +10,7 @@
 
 import type * as catalog from "../catalog.js";
 import type * as health from "../health.js";
+import type * as listings from "../listings.js";
 import type * as seed from "../seed.js";
 import type * as session from "../session.js";
 
@@ -22,6 +23,7 @@ import type {
 declare const fullApi: ApiFromModules<{
   catalog: typeof catalog;
   health: typeof health;
+  listings: typeof listings;
   seed: typeof seed;
   session: typeof session;
 }>;
