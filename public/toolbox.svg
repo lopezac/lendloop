@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 290" fill="none">
+  <circle cx="218" cy="146" r="122" fill="#c6e6d3"/>
+  <ellipse cx="221" cy="248" rx="171" ry="11" fill="#a4d7bc"/>
+  <g stroke="#153933" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Leaves behind the box -->
+    <path d="M125 231C93 228 55 202 38 152c49 4 78 34 87 79Z" fill="#6bb584"/>
+    <path d="M126 233q-23-34-60-58m26 23-4-17m3 17-18-3" stroke-width="2.5"/>
+    <path d="M311 230c18-45 50-66 87-68-8 33-33 62-87 68Z" fill="#56ae7d"/>
+    <path d="M321 228q25-28 55-50m-26 21 20-5" stroke-width="2.5"/>
+    <path d="M300 221c-1-43 18-78 62-103 0 46-19 85-62 103Z" fill="#92c96c"/>
+    <path d="M304 218q21-46 43-74m-20 29 2-17" stroke-width="2.5"/>
+    <!-- Back and inside -->
+    <path d="M103 169v-40q0-9 9-9h214q9 0 9 9v40Z" fill="#db693b"/>
+    <path d="M86 174l17-39h232l18 39Z" fill="#713d2a"/>
+    <!-- Paintbrush -->
+    <g transform="rotate(-26 151 163)">
+      <path d="M143 197v-69q0-10-13-13l-6-2V88h54v25l-7 2q-12 3-12 13v69Z" fill="#ffb447"/>
+      <path d="M124 96V54h23l4 10 2-10h25v42Z" fill="#fffaeb"/>
+      <path d="M124 71v-17h23l4 10 2-10h25v14q0 7-7 7t-7-4q0-3-4-3t-4 5v5a6 6 0 0 1-12 0v-5q0-6-7-2t-13 0Z" fill="#17916b" stroke-width="2.5"/>
+      <rect x="122" y="89" width="58" height="22" rx="3" fill="#a2c3bf"/>
+      <path d="M131 100h2m34 0h2"/>
+    </g>
+    <!-- Ruler -->
+    <g transform="rotate(-8 191 176)">
+      <rect x="175" y="29" width="35" height="152" rx="3" fill="#ffcb4e"/>
+      <path d="M176 45h15m-15 11h8m-8 11h15m-15 11h8m-8 11h15m-15 11h8m-8 11h15m-15 11h8m-8 11h15" stroke-width="2.5"/>
+    </g>
+    <!-- Open-ended wrench -->
+    <g transform="rotate(22 260 166)">
+      <path d="M248 191V99c0-9-18-11-18-34 0-13 8-23 17-27v27l13 8 13-8V38c11 5 17 16 17 27 0 22-18 26-18 34v92Z" fill="#ecf4ef"/>
+      <path d="M282 63c0 18-15 20-17 32v66" stroke="#9bb8b6" stroke-width="6"/>
+      <path d="M260 109v53" stroke-width="2.5"/>
+    </g>
+    <!-- Screwdriver -->
+    <g transform="rotate(34 297 169)">
+      <path d="M293 118h9v70h-9Z" fill="#edfff9"/>
+      <rect x="284" y="68" width="27" height="64" rx="11" fill="#158664"/>
+      <path d="M293 80v32m9-32v32" stroke-width="2.5"/>
+      <rect x="281" y="123" width="33" height="9" rx="4" fill="#8dd3a8"/>
+    </g>
+    <!-- Carry handle -->
+    <path d="M148 180v-54q0-21 21-21h101q21 0 21 21v54h-16v-51q0-8-8-8h-95q-8 0-8 8v51Z" fill="#397364"/>
+    <rect x="181" y="99" width="77" height="28" rx="9" fill="#153933"/>
+    <path d="M191 106h47" stroke="#548478" stroke-width="3"/>
+    <!-- Metal toolbox -->
+    <path d="M88 172h263l-12 64q-2 10-12 10H112q-10 0-12-10Z" fill="#f5834d"/>
+    <path d="M99 228h241l-1 8q-1 10-12 10H112q-10 0-12-10Z" fill="#dd6235" stroke="none"/>
+    <path d="M88 172h263l-12 64q-2 10-12 10H112q-10 0-12-10Z"/>
+    <rect x="82" y="159" width="275" height="25" rx="6" fill="#ff995f"/>
+    <path d="M94 167h55m10 0h10" stroke="#ffc196"/>
+    <rect x="193" y="171" width="53" height="34" rx="5" fill="#ffcf56"/>
+    <rect x="207" y="181" width="25" height="13" rx="3" fill="#fff2c3"/>
+    <path d="M119 201h2m198 0h2m-199 18h2m192 0h2" stroke-width="5"/>
+    <!-- Sparkles -->
+    <path d="M51 75q1 17 16 18-15 2-16 18-2-16-16-18 14-1 16-18Zm326-31q2 19 18 20-16 2-18 20-2-18-18-20 16-1 18-20Z" fill="#ffd460" stroke-width="2.5"/>
+    <path d="M74 46l-7-9m21 6 1-13m-33 28-10-3m344 66 9-7m-18-3 1-10" stroke="#078463"/>
+  </g>
+</svg>

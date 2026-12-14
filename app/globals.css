@@ -1,24 +1,242 @@
-body {
-  margin: 0;
-  background: #f8f8f2;
-  color: #153933;
-  font-family: system-ui, sans-serif;
+* {
+  box-sizing: border-box;
 }
 
-main {
-  display: grid;
-  min-height: 100svh;
-  place-content: center;
-  justify-items: center;
+body {
+  margin: 0;
+  background: #fbfbf6;
+  color: #153933;
+  font-family: "DM Sans Variable", system-ui, sans-serif;
+}
+
+.container {
+  width: min(1160px, 90%);
+  margin: 0 auto;
+  padding-bottom: 64px;
+}
+
+header,
+.brand,
+.account,
+.sign-in,
+.hero,
+.catalog li {
+  display: flex;
+  align-items: center;
+}
+
+header {
+  min-height: 96px;
+  gap: 12px;
+  justify-content: space-between;
+}
+
+.brand {
+  gap: 10px;
+  font-size: 1.85rem;
+  font-weight: 800;
+  letter-spacing: -0.055em;
+}
+
+.account,
+.sign-in {
+  gap: 12px;
+  font-weight: 650;
+}
+
+.sign-in {
+  font-family: inherit;
+  font-size: 0.95rem;
+  border: 0;
+  border-radius: 36px;
+  color: white;
+  background: #066c52;
+  padding: 14px 22px;
+  cursor: pointer;
+}
+
+.sign-in:hover {
+  background: #105045;
+}
+
+.sign-in:focus-visible {
+  outline: 3px solid #078463;
+  outline-offset: 4px;
+}
+
+.hero {
+  justify-content: space-between;
+  border-radius: 28px;
+  background: #e1f2e7;
+  padding: 18px 3% 18px 5%;
+}
+
+.hero img {
+  width: 40%;
+  height: auto;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
 }
 
 h1 {
-  margin: 12px 0 8px;
-  font-size: clamp(3rem, 10vw, 5rem);
-  letter-spacing: -0.065em;
+  font-size: clamp(2rem, 4.25vw, 3.45rem);
+  font-weight: 750;
+  line-height: 1.12;
+  letter-spacing: -0.055em;
 }
 
-p {
+h1 span {
+  display: block;
+  color: #077257;
+}
+
+.catalog {
+  margin-top: 44px;
+}
+
+h2 {
+  margin-bottom: 22px;
+  font-size: 1.9rem;
+  letter-spacing: -0.045em;
+}
+
+.catalog ul {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  list-style: none;
   margin: 0;
-  color: #45605a;
+  padding: 0;
+}
+
+.catalog li {
+  gap: 16px;
+  padding: 24px 20px;
+  border: 1px solid #dfe5dc;
+  border-radius: 18px;
+  background: white;
+  overflow-wrap: anywhere;
+}
+
+h3 {
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.24;
+}
+
+.catalog p {
+  margin-top: 4px;
+  color: #566b64;
+  font-size: 0.9375rem;
+}
+
+.tool-icon {
+  overflow: visible;
+  width: 54px;
+  padding: 12px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: #e8edea;
+}
+
+[data-category="Power tools"] {
+  color: #a4441d;
+  background: #ffe6d7;
+}
+
+[data-category="Garden"] {
+  color: #117051;
+  background: #dcf3e3;
+}
+
+[data-category="Kitchen"] {
+  color: #805818;
+  background: #fff0c6;
+}
+
+[data-category="Camping"] {
+  color: #355b92;
+  background: #e3efff;
+}
+
+@media (max-width: 1150px) {
+  .catalog ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 750px) {
+  header {
+    min-height: 80px;
+  }
+
+  .brand {
+    gap: 5px;
+    font-size: 1.3rem;
+  }
+
+  .brand svg {
+    width: 32px;
+  }
+
+  .sign-in {
+    font-size: 0.8rem;
+    padding: 12px;
+    text-wrap: balance;
+  }
+
+  .sign-in svg {
+    display: none;
+  }
+
+  .hero {
+    flex-direction: column;
+    padding: 30px 0 10px;
+    gap: 12px;
+    border-radius: 20px;
+    text-align: center;
+  }
+
+  h1 {
+    font-size: min(7.65vw, 2.4rem);
+  }
+
+  .hero img {
+    width: min(75%, 300px);
+  }
+
+  .catalog {
+    margin-top: 28px;
+  }
+
+  h2 {
+    margin-bottom: 16px;
+    font-size: 1.5rem;
+  }
+
+  .catalog ul {
+    gap: 12px;
+  }
+
+  .catalog li {
+    gap: 12px;
+    padding: 16px;
+  }
+
+  .tool-icon {
+    width: 46px;
+    padding: 10px;
+  }
+}
+
+@media (max-width: 600px) {
+  .catalog ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

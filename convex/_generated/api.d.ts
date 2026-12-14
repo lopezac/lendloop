@@ -8,7 +8,10 @@
  * @module
  */
 
+import type * as catalog from "../catalog.js";
 import type * as health from "../health.js";
+import type * as seed from "../seed.js";
+import type * as session from "../session.js";
 
 import type {
   ApiFromModules,
@@ -17,7 +20,10 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  catalog: typeof catalog;
   health: typeof health;
+  seed: typeof seed;
+  session: typeof session;
 }>;
 
 /**
