@@ -1,39 +1,56 @@
 import { OwnerControls } from "./owner-controls";
 import { useQuery, useMutation } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
-import { ConvexError } from "convex/values";
-import { useState, useRef, useEffect } from "react";
+import { ActionDialog } from "./action-dialog";
+import { RequestDialog, Requests } from "./requests";
+import { useState } from "react";
 import { api } from "@/convex/_generated/api";
 import { fields, validationError, type Details } from "@/listing-fields";
 import { ToolIcon } from "./tool-icon";
 
 type Owned = FunctionReturnType<typeof api.listings.mine>[number];
 type Published = FunctionReturnType<typeof api.catalog.all>["tools"][number];
-type Action = { kind: "create" } | { kind: "edit" | "delete"; tool: Owned };
+type ListingAction =
+  { kind: "create" } | { kind: "edit" | "delete"; tool: Owned };
+type Action =
+  | ListingAction
+  | { kind: "request"; tool: Published }
+  | { kind: "return"; tool: Owned; loan: Owned["loans"][number] };
+const views = [
+  "Catalog",
+  "My listings",
+  "My requests",
+  "Incoming requests",
+] as const;
 
 export function MemberCatalog() {
-  const [mine, setMine] = useState(false);
+  const [view, setView] = useState<(typeof views)[number]>("Catalog");
+  const mine = view === "My listings";
   const [category, setCategory] = useState("");
   const [action, setAction] = useState<Action | null>(null);
-  const catalog = useQuery(api.catalog.all, mine ? "skip" : { category });
+  const catalog = useQuery(
+    api.catalog.all,
+    view === "Catalog" ? { category } : "skip",
+  );
   const owned = useQuery(api.listings.mine, mine ? {} : "skip");
   const tools = mine ? owned : catalog?.tools;
-  const title = mine ? "My listings" : "Catalog";
+  const markReturned = useMutation(api.loans.markReturned);
+  const close = () => setAction(null);
   return (
     <section className="catalog member">
       <nav aria-label="Tools">
-        <button
-          aria-pressed={!mine}
-          onClick={() => {
-            setMine(false);
-            setCategory("");
-          }}
-        >
-          Catalog
-        </button>
-        <button aria-pressed={mine} onClick={() => setMine(true)}>
-          My listings
-        </button>
+        {views.map((title) => (
+          <button
+            key={title}
+            aria-pressed={view === title}
+            onClick={() => {
+              setView(title);
+              if (title === "Catalog") setCategory("");
+            }}
+          >
+            {title}
+          </button>
+        ))}
         <button
           className="primary"
           onClick={() => setAction({ kind: "create" })}
@@ -42,8 +59,8 @@ export function MemberCatalog() {
         </button>
       </nav>
       <div className="toolbar">
-        <h2 id="catalog-title">{title}</h2>
-        {!mine && (
+        <h2 id="catalog-title">{view}</h2>
+        {view === "Catalog" && (
           <label>
             Category{" "}
             <select
@@ -61,7 +78,9 @@ export function MemberCatalog() {
           </label>
         )}
       </div>
-      {!tools ? (
+      {view === "My requests" || view === "Incoming requests" ? (
+        <Requests incoming={view === "Incoming requests"} />
+      ) : !tools ? (
         <p role="status">Loading tools…</p>
       ) : !tools.length ? (
         <p role="status">
@@ -79,16 +98,24 @@ export function MemberCatalog() {
                 </div>
               </div>
               <strong className={tool.available ? "available" : "unavailable"}>
-                {tool.available ? "Available today" : "Unavailable today"}
+                {tool.available ? "Available" : "Unavailable"}
               </strong>
               <div>
                 <p>Condition · {tool.condition}</p>
                 <p>{tool.description}</p>
               </div>
+              {"canRequest" in tool && tool.canRequest && (
+                <div className="actions">
+                  <button onClick={() => setAction({ kind: "request", tool })}>
+                    Request
+                  </button>
+                </div>
+              )}
               {"loans" in tool && (
                 <OwnerControls
                   published={tool.published}
                   loans={tool.loans}
+                  onReturn={(loan) => setAction({ kind: "return", tool, loan })}
                   onEdit={() => setAction({ kind: "edit", tool })}
                   onDelete={() => setAction({ kind: "delete", tool })}
                 />
@@ -97,15 +124,41 @@ export function MemberCatalog() {
           ))}
         </ul>
       )}
-      {action && (
-        <ListingDialog
-          action={action}
-          close={() => setAction(null)}
-          saved={() => {
-            setMine(true);
-            setAction(null);
+      {action?.kind === "request" ? (
+        <RequestDialog
+          tool={action.tool}
+          close={close}
+          sent={() => {
+            setView("My requests");
+            close();
           }}
         />
+      ) : action?.kind === "return" ? (
+        <ActionDialog
+          title="Record return?"
+          close={close}
+          confirm="Confirm return"
+          submit={async () => {
+            await markReturned({ id: action.loan.id });
+            close();
+          }}
+        >
+          <p>
+            Confirm that you received {action.tool.name} back for the loan due{" "}
+            {action.loan.dueDate}. This ends your access to the loan.
+          </p>
+        </ActionDialog>
+      ) : (
+        action && (
+          <ListingDialog
+            action={action}
+            close={close}
+            saved={() => {
+              setView("My listings");
+              close();
+            }}
+          />
+        )
       )}
     </section>
   );
@@ -116,110 +169,76 @@ function ListingDialog({
   close,
   saved,
 }: {
-  action: Action;
+  action: ListingAction;
   close: () => void;
   saved: () => void;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    dialog.current?.showModal();
-  }, []);
   const [details, setDetails] = useState<Details>(() => {
     if (action.kind === "create")
       return { name: "", category: "", condition: "", description: "" };
     const { name, category, condition, description } = action.tool;
     return { name, category, condition, description };
   });
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
   const create = useMutation(api.listings.create);
   const edit = useMutation(api.listings.edit);
   const remove = useMutation(api.listings.remove);
   const deleting = action.kind === "delete";
   const invalid = !deleting && validationError(details);
-  async function submit() {
-    if (busy || invalid) return;
-    setBusy(true);
-    try {
-      if (action.kind === "create") await create(details);
-      else if (action.kind === "edit")
-        await edit({ ...details, id: action.tool.id });
-      else await remove({ id: action.tool.id });
-      saved();
-    } catch (err) {
-      setError(
-        err instanceof ConvexError
-          ? String(err.data)
-          : "Could not save changes. Please try again.",
-      );
-      setBusy(false);
-    }
-  }
   return (
-    <dialog
-      ref={dialog}
-      aria-labelledby="listing-title"
-      onCancel={(e) => {
-        e.preventDefault();
-        if (!busy) close();
+    <ActionDialog
+      title={
+        deleting
+          ? "Delete listing?"
+          : action.kind === "create"
+            ? "List a tool"
+            : "Edit listing"
+      }
+      confirm={
+        deleting
+          ? "Confirm deletion"
+          : action.kind === "create"
+            ? "Publish"
+            : "Save changes"
+      }
+      danger={deleting}
+      disabled={!!invalid}
+      close={close}
+      submit={async () => {
+        if (action.kind === "create") await create(details);
+        else if (action.kind === "edit")
+          await edit({ ...details, id: action.tool.id });
+        else await remove({ id: action.tool.id });
+        saved();
       }}
     >
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          void submit();
-        }}
-      >
-        <h2 id="listing-title">
-          {deleting
-            ? "Delete listing?"
-            : action.kind === "create"
-              ? "List a tool"
-              : "Edit listing"}
-        </h2>
-        {deleting ? (
-          <p>Remove {action.tool.name} from both catalogs and My listings?</p>
-        ) : (
-          fields.map(({ key, label, limit }) => {
-            const props = {
-              required: true,
-              disabled: busy,
-              maxLength: limit,
-              value: details[key],
-              onChange: (
-                e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
-              ) => setDetails({ ...details, [key]: e.target.value }),
-            };
-            return (
-              <label key={key}>
-                {label}
-                {key === "description" ? (
-                  <textarea rows={4} {...props} />
-                ) : (
-                  <input {...props} />
-                )}
-              </label>
-            );
-          })
-        )}
-        {invalid && <p role="status">{invalid}</p>}
-        {error && <p role="alert">{error}</p>}
-        <div className="actions">
-          <button type="button" disabled={busy} onClick={close}>
-            Cancel
-          </button>
-          <button
-            className={deleting ? "danger" : "primary"}
-            disabled={busy || !!invalid}
-          >
-            {deleting
-              ? "Confirm deletion"
-              : action.kind === "create"
-                ? "Publish"
-                : "Save changes"}
-          </button>
-        </div>
-      </form>
-    </dialog>
+      {deleting ? (
+        <p>
+          Remove {action.tool.name} from both catalogs and My listings? All
+          pending requests will be declined.
+        </p>
+      ) : (
+        fields.map(({ key, label, limit }) => {
+          const props = {
+            required: true,
+            maxLength: limit,
+            value: details[key],
+            onChange: (
+              e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
+            ) => setDetails({ ...details, [key]: e.target.value }),
+          };
+          return (
+            <label key={key}>
+              {label}
+              {key === "description" ? (
+                <textarea rows={4} {...props} />
+              ) : (
+                <input {...props} />
+              )}
+            </label>
+          );
+        })
+      )}
+      {invalid && <p role="status">{invalid}</p>}
+    </ActionDialog>
   );
 }

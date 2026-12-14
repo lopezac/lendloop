@@ -1,24 +1,28 @@
 import { v } from "convex/values";
 import { query, type QueryCtx } from "./_generated/server";
+import { currentDay } from "./calendar";
 import { requireUser } from "./session";
 
 export const all = query({
   args: { category: v.optional(v.string()) },
   handler: async (ctx, { category }) => {
-    await requireUser(ctx);
-    const { listings, unavailable } = await publishedToday(ctx);
+    const user = await requireUser(ctx);
+    const { listings, unavailable, overdue } = await publishedToday(ctx);
     return {
       categories: [...new Set(listings.map((tool) => tool.category))].sort(),
       tools: listings
         .filter((tool) => !category || tool.category === category)
-        .map(({ _id: id, name, category, condition, description }) => ({
-          id,
-          name,
-          category,
-          condition,
-          description,
-          available: !unavailable.has(id),
-        })),
+        .map(
+          ({ _id: id, ownerId, name, category, condition, description }) => ({
+            id,
+            name,
+            category,
+            condition,
+            description,
+            available: !unavailable.has(id),
+            canRequest: ownerId !== user && !overdue.has(id),
+          }),
+        ),
     };
   },
 });
@@ -35,7 +39,7 @@ export const availableToday = query({
 });
 
 async function publishedToday(ctx: QueryCtx) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = await currentDay(ctx);
   // A started loan blocks the tool until return, even past its due date.
   const loans = await ctx.db
     .query("loans")
@@ -49,5 +53,8 @@ async function publishedToday(ctx: QueryCtx) {
     .query("listings")
     .withIndex("by_published", (q) => q.eq("published", true))
     .collect();
-  return { listings, unavailable };
+  const overdue = new Set(
+    loans.filter((loan) => loan.dueDate < today).map((loan) => loan.listingId),
+  );
+  return { listings, unavailable, overdue };
 }

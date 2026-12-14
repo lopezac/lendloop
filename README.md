@@ -2,7 +2,7 @@
 
 LendLoop is a neighborhood tool lending app built to practice **Next.js, Clerk, Convex, and n8n**. The goal is to let a neighbor list a drill, lend it to someone nearby, and record its return.
 
-Guests can browse tools available today. Sign in with Clerk to filter all published tools by category and manage your own listings.
+Guests can browse tools available today. Sign in with Clerk to list tools, request dates, approve or decline requests and record returns.
 
 ## Requirements engineering and automated testing
 
@@ -11,8 +11,7 @@ The [`docs/`](docs/) folder shows how the [Fluence assignment](docs/assignment.m
 The acceptance criteria guide the [automated tests](#verification).
 
 - [Integration tests](tests/) check how Convex queries handle data and permissions.
-- [End-to-end tests](e2e/) use Playwright to browse the catalog and sign in through Clerk.
-- **Unit tests** are planned for individual rules, such as whether two date ranges overlap.
+- [End-to-end tests](e2e/) use Playwright to browse the catalog, sign in through Clerk and follow a loan across two browser sessions.
 
 ## Local development
 
@@ -36,7 +35,7 @@ npm run seed
 npx convex run catalog:availableToday
 ```
 
-Open [localhost:3000](http://localhost:3000). You should see eight tools, including a cordless drill. The ninth tool, an extension ladder, is on loan. The internal seed mutation skips databases that already contain listings and cannot be called from the browser. Press Ctrl+C in the first terminal to stop both services.
+Open [localhost:3000](http://localhost:3000). You should see eight tools, including a cordless drill. The ninth tool, an extension ladder, is on loan. The internal seed mutation cannot be called from the browser. It adds listings only to an empty database. If you seeded an earlier version, run `npm run seed` once to link the existing demo ladder loan to an approved request. Repeating the command is safe. Press Ctrl+C in the first terminal to stop both services.
 
 `npm run dev` starts [Convex locally](https://docs.convex.dev/cli/local-deployments), then starts Next.js with the App Router and TypeScript. On the first run, the Convex CLI downloads the backend and dashboard, stores local data in `.convex/`, and writes the deployment URLs to `.env.local`. You can run both services without Docker or a Convex account.
 
@@ -66,11 +65,27 @@ After signing in, select **Hand tools** to see the unavailable extension ladder.
 
 - Both the form and Convex reject blank fields. Names allow 100 characters, categories and conditions 60 each, and descriptions 500. Convex trims the values before storing them. Categories are free text and the filter matches the stored category exactly.
 - Convex assigns ownership from the verified session. Only the owner sees management controls in **My listings**. Convex checks ownership and publication again on every edit and deletion. Deletion unpublishes the listing to preserve loan history.
-- **My listings** shows only outstanding loans. Scheduled, active and overdue loans all disable deletion and block it in Convex. Removed listings remain visible without edit or delete controls until the last return. Tests use loan fixtures until request approval and returns are implemented.
-
-- Guests subscribe to `catalog:availableToday`. Convex returns only `name` and `category` for available published tools. The protected `catalog:all` query includes availability, listing IDs, conditions and descriptions. It omits owner IDs and loan records.
+- **My listings** shows only outstanding loans. Scheduled, active and overdue loans all disable deletion and block it in Convex. Removed listings remain visible without edit or delete controls until the last return.
+- Guests subscribe to `catalog:availableToday`. Convex returns only `name` and `category` for available published tools. The protected `catalog:all` query includes availability, listing IDs, conditions, descriptions and whether the caller can request each tool. It omits owner IDs and loan records.
 - Following [BR-03 and BR-04](docs/business-rules.md#br-03--dates), Convex uses the current UTC date. An unreturned loan blocks its tool from the start date onward, including overdue days. Future bookings leave it available today. A recorded return releases it. The seed data uses a fictional lender and a sample loan.
 - Next.js uses the publishable key in the browser and keeps the secret key on the server. `ConvexProviderWithClerk` retrieves the session token. Convex validates the issuer and the `convex` audience. Without a configured issuer, the backend trusts no identity provider. The protected `session:currentUserId` query reads the caller's ID from the verified identity and rejects guests. Git ignores credentials and local deployment data.
+
+### Try a loan with two accounts
+
+Use separate browser profiles or a private window so each account has its own Clerk session. Create a new listing for this check. The sample tools belong to a fictional lender.
+
+1. As Ana, publish a drill with **List a tool**.
+2. As Bruno, find the drill in **Catalog**, choose **Request**, select today for both dates and choose **Send request**. The pending request appears in **My requests**.
+3. As Ana, open **Incoming requests** and choose **Approve**. Bruno sees an active loan and its due date. Ana sees the outstanding loan in **My listings**.
+4. In **My listings**, choose **Mark as returned** and confirm. Bruno sees **Returned**. Ana still sees **Approved** in **Incoming requests** and can lend the drill again.
+5. As Bruno, request the drill again. As Ana, choose **Decline**. Both participants see the decision and the dates stay free.
+
+### Request and return rules
+
+- Convex derives the borrower from the verified identity and the lender from the listing. Owners cannot request their own tools. **Incoming requests** shows the borrower’s name if the token supplies one, otherwise their Clerk subject. Neither personal query accepts a user ID.
+- Both dates are inclusive. A request must start today or later in UTC. Pending requests can overlap. An active loan leaves dates after its due date open for requests. An overdue loan blocks every date until return. A daily Convex job updates a single calendar row at midnight UTC so open catalog and loan views refresh.
+- Only the owner can decide a pending request. Approval rechecks publication, dates and outstanding loans in the same Convex mutation that records the decision and creates the loan. If approvals compete for overlapping dates, one succeeds and the other request stays pending. Deleting a listing declines all its pending requests and preserves prior decisions.
+- Only the lender can record a return, once the loan has started, even for a removed listing. Convex records the return time once, releases the remaining days and excludes that loan from the lender’s results. Incoming requests expose the decision without loan details. Borrowers retain the loan status and due date after return or listing deletion.
 
 ### Verification
 
@@ -78,11 +93,11 @@ After signing in, select **Hand tools** to see the unavailable extension ladder.
 | --- | --- |
 | `npm run lint` | ESLint rules for Next.js and TypeScript. |
 | `npm run typecheck` | Next.js route types and TypeScript code in the app and Convex backend. |
-| `npm test` | Vitest and `convex-test` check availability with a fixed clock, public fields, seeding, guest rejection and simulated identities without external services. |
+| `npm test` | Vitest and `convex-test` check UTC boundaries, availability, competing approvals, permissions, seeding, deletion and returns without external services. |
 | `npx convex run health:check` | Queries the local backend directly. A guest receives `{ "authenticated": false }`. |
-| `npm run test:e2e` | With `npm run dev` running and the sample data loaded, Playwright checks the guest catalog. With Clerk configured, it also checks cancellation, access control, sign-in, category filtering, listing creation, editing, deletion and sign-out. |
+| `npm run test:e2e` | With `npm run dev` running and the sample data loaded, Playwright checks the guest catalog. With Clerk configured, it also checks cancellation, access control, sign-in, category filtering, listing management, sign-out and the two-account journey above. |
 
-The sign-in scenario requires a Clerk development app with email and password enabled. It creates a temporary `+clerk_test` user, signs in through the Clerk dialog, handles the new-device verification code when prompted, and checks that Convex identifies the same user. The test deletes its account in a `finally` block.
+The sign-in scenario requires a Clerk development app with email and password enabled. It creates a temporary `+clerk_test` user, signs in through the Clerk dialog, handles the new-device verification code when prompted, and checks that Convex identifies the same user. The lending scenario signs two temporary users into independent browser contexts. Playwright deletes the temporary Clerk accounts during fixture teardown. The local database retains unpublished test listings and their request and loan history.
 
 To try the production build locally, stop `npm run dev`, start `npm run dev:convex`, and run `npm run build && npm start` in a second terminal. This still uses the development backend.
 
@@ -105,7 +120,6 @@ Use two test accounts. Ana owns a drill and Bruno wants to borrow it. At each st
 
 ## Decisions to document
 
-- Who can record a return, and what does Convex check before accepting it?
 - How does n8n distinguish a retry from the next day's reminder?
 
 As you complete each step, update this README with reproducible local setup instructions, required environment variables, and decisions about architecture, security, and data minimization. Before delivery, describe what would change for production.

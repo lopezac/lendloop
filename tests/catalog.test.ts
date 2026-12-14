@@ -91,7 +91,11 @@ test.each([
     );
     const ana = t.withIdentity({ subject: "ana" });
     expect((await ana.query(api.catalog.all, {})).tools).toMatchObject([
-      { ...publicFields, available },
+      { ...publicFields, available, canRequest: false },
+    ]);
+    const bruno = t.withIdentity({ subject: "bruno" });
+    expect((await bruno.query(api.catalog.all, {})).tools).toMatchObject([
+      { available, canRequest: scenario !== "overdue" },
     ]);
     const [mine] = await ana.query(api.listings.mine);
     expect(mine.available).toBe(available);
@@ -100,6 +104,7 @@ test.each([
         ? []
         : [
             {
+              id: expect.any(String),
               startDate,
               dueDate,
               status:
@@ -131,4 +136,36 @@ test("seeding twice leaves one set of examples and hides the borrowed ladder", a
   expect(tools).toHaveLength(8);
   expect(tools).toContainEqual(publicFields);
   expect(tools.some(({ name }) => name === "Extension ladder")).toBe(false);
+});
+
+test("seeding upgrades the original ladder loan once and leaves other loans alone", async () => {
+  const t = convexTest({ schema, modules });
+  const { ladder, drill } = await t.run(async (ctx) => {
+    const dates = { startDate: "2026-06-01", dueDate: "2026-06-02" };
+    const ladderId = await ctx.db.insert("listings", {
+      ...listing,
+      name: "Extension ladder",
+      ownerId: "demo-lender",
+    });
+    const drillId = await ctx.db.insert("listings", listing);
+    return {
+      ladder: await ctx.db.insert("loans", { ...dates, listingId: ladderId }),
+      drill: await ctx.db.insert("loans", { ...dates, listingId: drillId }),
+    };
+  });
+  await t.mutation(internal.seed.catalog);
+  await t.mutation(internal.seed.catalog);
+  await t.run(async (ctx) => {
+    const requests = await ctx.db.query("borrowRequests").collect();
+    expect(requests).toMatchObject([
+      {
+        status: "approved",
+        borrowerId: "demo-borrower",
+        startDate: "2026-06-01",
+        endDate: "2026-06-02",
+      },
+    ]);
+    expect((await ctx.db.get(ladder))?.requestId).toEqual(requests[0]._id);
+    expect((await ctx.db.get(drill))?.requestId).toBeUndefined();
+  });
 });

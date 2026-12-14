@@ -2,6 +2,8 @@ import { ConvexError, v } from "convex/values";
 import { validationError, type Details } from "../listing-fields";
 import type { Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
+import { currentDay } from "./calendar";
+import { loanStatus, outstanding } from "./loans";
 import { requireUser } from "./session";
 
 const fields = {
@@ -29,19 +31,11 @@ async function requireOwner(ctx: QueryCtx, id: Id<"listings">) {
     throw new ConvexError("Listing unavailable or not yours.");
 }
 
-function outstanding(ctx: QueryCtx, id: Id<"listings">) {
-  return ctx.db
-    .query("loans")
-    .withIndex("by_listing_return_start", (q) =>
-      q.eq("listingId", id).eq("returnedAt", undefined),
-    );
-}
-
 export const mine = query({
   args: {},
   handler: async (ctx) => {
     const owner = await requireUser(ctx);
-    const today = new Date().toISOString().slice(0, 10);
+    const today = await currentDay(ctx);
     const listings = await ctx.db
       .query("listings")
       .withIndex("by_owner", (q) => q.eq("ownerId", owner))
@@ -57,18 +51,12 @@ export const mine = query({
           description,
           published,
         }) => {
-          const loans = (await outstanding(ctx, id).collect()).map(
-            ({ startDate, dueDate }) => ({
-              startDate,
-              dueDate,
-              status:
-                startDate > today
-                  ? "Scheduled"
-                  : dueDate < today
-                    ? "Overdue"
-                    : "Active",
-            }),
-          );
+          const loans = (await outstanding(ctx, id).collect()).map((loan) => ({
+            id: loan._id,
+            startDate: loan.startDate,
+            dueDate: loan.dueDate,
+            status: loanStatus(loan, today),
+          }));
           return {
             id,
             name,
@@ -113,6 +101,15 @@ export const remove = mutation({
     await requireOwner(ctx, id);
     if (await outstanding(ctx, id).first())
       throw new ConvexError("Cannot delete a listing with outstanding loans.");
+    const pending = await ctx.db
+      .query("borrowRequests")
+      .withIndex("by_listing_status", (q) =>
+        q.eq("listingId", id).eq("status", "pending"),
+      )
+      .collect();
+    for (const request of pending) {
+      await ctx.db.patch(request._id, { status: "declined" });
+    }
     await ctx.db.patch(id, { published: false });
   },
 });

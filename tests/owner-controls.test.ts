@@ -1,13 +1,22 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test, vi } from "vitest";
+import type { Id } from "../convex/_generated/dataModel";
 import { OwnerControls } from "../app/owner-controls";
 
 test.each(["Scheduled", "Active", "Overdue"])(
   "%s loans prevent deletion in My listings",
   (status) => {
     const props = {
-      loans: [{ status, startDate: "2026-06-01", dueDate: "2026-06-02" }],
+      loans: [
+        {
+          id: "loan" as Id<"loans">,
+          status,
+          startDate: "2026-06-01",
+          dueDate: "2026-06-02",
+        },
+      ],
+      onReturn: vi.fn(),
       onEdit: vi.fn(),
       onDelete: vi.fn(),
     };
@@ -22,6 +31,10 @@ test.each(["Scheduled", "Active", "Overdue"])(
       createElement(OwnerControls, { ...props, published: false }),
     );
     expect(removed).toContain("Removed");
-    expect(removed).not.toContain("<button");
+    expect(removed).not.toContain("Edit");
+    expect(removed).not.toContain("Delete");
+    for (const view of [html, removed]) {
+      expect(view.includes("Mark as returned")).toBe(status !== "Scheduled");
+    }
   },
 );

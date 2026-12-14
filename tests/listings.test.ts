@@ -54,7 +54,9 @@ test("guests cannot use member operations and only owners can change their listi
   ).toEqual([]);
   expect(
     (await bruno.query(api.catalog.all, { category: "Hand tools" })).tools,
-  ).toStrictEqual([{ ...details, id, name: "Block plane", available: true }]);
+  ).toStrictEqual([
+    { ...details, id, name: "Block plane", available: true, canRequest: true },
+  ]);
   await ana.mutation(api.listings.remove, { id });
   expect(await guest.query(api.catalog.availableToday)).toEqual([]);
   expect((await ana.query(api.catalog.all, {})).tools).toEqual([]);

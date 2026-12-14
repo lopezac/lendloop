@@ -11,7 +11,7 @@ The [domain model](domain-model.md) describes the lifecycles. This document desc
 | Required | The [assignment](assignment.md) defines access, lending, administration and automation requirements. |
 | Project decision | [BR-06](business-rules.md#br-06--removing-a-listing) and [BR-07](business-rules.md#br-07--returns) settle listing removal and access to loan history. |
 | Proposed | The table structure, keys and storage choices below are a design proposal. Rules marked **Proposed** in the [business rules](business-rules.md) keep that status here. |
-| Implemented | Stage 1 stores `listings` and `loans`. The [transition notes](#transition-from-stage-1) identify the gaps. |
+| Implemented | Stage 3 stores `listings`, `borrowRequests` and `loans`. A separate calendar row refreshes subscriptions at midnight UTC. The [transition notes](#transition-from-stage-1) identify the gaps. |
 
 ## Entity relationships
 
@@ -45,6 +45,7 @@ erDiagram
         id id PK
         id listingId FK
         string borrowerId FK
+        string borrowerName "optional"
         date startDate
         date endDate
         enum status
@@ -114,6 +115,7 @@ One row per submission, including requests that are later declined.
 | `id` | ID | PK. Identifies this submission even if the borrower requests the same dates again. |
 | `listingId` | ID | FK to `listings.id`. Identifies the requested tool and, through it, the lender. |
 | `borrowerId` | String | FK to `users.clerkSubject`. Assigned from the authenticated caller. The proposed policy excludes the listing owner. |
+| `borrowerName` | String, optional | Display name from the verified identity at submission. Only the owner sees this label in incoming requests. |
 | `startDate` | Date | First requested day, inclusive. Must be today or later at submission and approval. |
 | `endDate` | Date | Last requested day, inclusive. Must be on or after `startDate`. |
 | `status` | Enum | Initially `pending`. The only final decisions are `approved` and `declined`. |
@@ -191,6 +193,6 @@ Every foreign key must resolve to an existing record. Reject writes that would l
 | Current implementation | Proposed next change |
 | --- | --- |
 | [Session](../convex/session.ts) returns the Clerk subject. [Listings](../convex/schema.ts) store a string `ownerId`. | Create the local user row before its first dependent write. Resolve the owner from the verified subject. Give the fictional seed lender a matching development fixture. |
-| The [seed](../convex/seed.ts) creates an extension ladder loan without a request. | Add `borrowRequests`. Give the fixture a borrower and an approved request with matching dates. Backfill the existing development loan before requiring a unique `loans.requestId`. |
-| The [public catalog](../convex/catalog.ts) already derives today's availability from listings and loans. | Preserve the two-field public response. Reuse the date rules for signed-in availability and approval checks. |
+| Approval and the [seed](../convex/seed.ts) link each new loan to an approved request. The schema accepts a missing `requestId` for pre-Stage 3 demo data. | Run `npm run seed` to backfill the original ladder loan before making the field mandatory across deployments. |
+| The [public catalog](../convex/catalog.ts) already derives today's availability from listings and loans. | Keep the two-field public response when adding the Trusted Lender designation to signed-in listings. |
 | There are no delivery tables yet. | Add notification and reminder records with the workflows. Verify retry behavior before exposing activity history. |

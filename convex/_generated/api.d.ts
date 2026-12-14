@@ -8,9 +8,13 @@
  * @module
  */
 
+import type * as calendar from "../calendar.js";
 import type * as catalog from "../catalog.js";
+import type * as crons from "../crons.js";
 import type * as health from "../health.js";
 import type * as listings from "../listings.js";
+import type * as loans from "../loans.js";
+import type * as requests from "../requests.js";
 import type * as seed from "../seed.js";
 import type * as session from "../session.js";
 
@@ -21,9 +25,13 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  calendar: typeof calendar;
   catalog: typeof catalog;
+  crons: typeof crons;
   health: typeof health;
   listings: typeof listings;
+  loans: typeof loans;
+  requests: typeof requests;
   seed: typeof seed;
   session: typeof session;
 }>;
